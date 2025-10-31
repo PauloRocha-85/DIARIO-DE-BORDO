@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Histórico de Registros</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0a0a23, #1c1c59);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 10px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 90%;
+      max-width: 800px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 10px;
+    }
+    th, td {
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 8px;
+      text-align: center;
+    }
+    th { background: rgba(0,0,0,0.3); }
+    h2 { margin-bottom: 20px; }
+    button {
+      background-color: #2d89ef;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-top: 20px;
+    }
+    button:hover { background-color: #1a5fb4; }
+  </style>
+</head>
+<body>
+  <h2>Histórico de Registros</h2>
+  <p id="usuarioInfo"></p>
+
+  <table id="tabela">
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Colaborador</th>
+        <th>Ação</th>
+        <th>Início</th>
+        <th>Fim</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <button onclick="voltar()">Voltar</button>
+
+  <script>
+    const usuario = localStorage.getItem("colaboradorLogado");
+    const papel = localStorage.getItem("papel");
+    if (!usuario) window.location.href = "index.html";
+
+    document.getElementById("usuarioInfo").innerText = `Usuário: ${usuario} (${papel})`;
+
+    const registros = JSON.parse(localStorage.getItem("historicoRegistros") || "[]");
+    const corpo = document.querySelector("#tabela tbody");
+
+    const filtrados = papel === "admin" ? registros : registros.filter(r => r.colaborador === usuario);
+
+    // 🧠 Função para formatar a data (só dia/mês/ano)
+    function formatarData(dataCompleta) {
+      const d = new Date(dataCompleta);
+      if (isNaN(d)) return dataCompleta.split(",")[0]; // caso seja string tipo "31/10/2025, 14:20"
+      return d.toLocaleDateString("pt-BR");
+    }
+
+    filtrados.forEach(r => {
+      const linha = document.createElement("tr");
+      linha.innerHTML = `
+        <td>${formatarData(r.data)}</td>
+        <td>${r.colaborador}</td>
+        <td>${r.acao}</td>
+        <td>${r.inicio}</td>
+        <td>${r.fim}</td>
+      `;
+      corpo.appendChild(linha);
+    });
+
+    function voltar() {
+      window.location.href = "diario_bordo.html";
+    }
+  </script>
+</body>
+</html>
+

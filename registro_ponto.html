@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registro de Ponto</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #0a0a23, #1c1c59);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 10px;
+    }
+    h2 {
+      margin-bottom: 30px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      width: 90%;
+      max-width: 500px;
+    }
+    button {
+      background-color: #2d89ef;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+      width: 100%;
+    }
+    button:disabled {
+      background-color: rgba(255,255,255,0.2);
+      cursor: not-allowed;
+    }
+    button:hover:not(:disabled) {
+      background-color: #1a5fb4;
+    }
+    .rodape {
+      margin-top: 30px;
+      display: flex;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Registro de Ponto</h2>
+  <p id="usuarioInfo"></p>
+
+  <div class="grid" id="botoesContainer"></div>
+
+  <div class="rodape">
+    <button onclick="voltar()">Voltar</button>
+    <button onclick="verHistorico()">Ver Histórico</button>
+  </div>
+
+  <script>
+    const usuario = localStorage.getItem("colaboradorLogado");
+    if (!usuario) window.location.href = "index.html";
+
+    document.getElementById("usuarioInfo").innerText = `Usuário: ${usuario}`;
+
+    const acoes = [
+      "Início de jornada", "Reinício de jornada", "Intervalo", "Refeição", 
+      "Emergência", "Descanso", "Carga/Descarga", "Feriado", 
+      "Descanso Semanal", "Força Maior"
+    ];
+
+    const container = document.getElementById("botoesContainer");
+    const historico = JSON.parse(localStorage.getItem("historicoRegistros") || "[]");
+
+    // 🔒 Recupera última ação iniciada e não finalizada
+    let acaoAtiva = localStorage.getItem(`acaoAtiva_${usuario}`) || null;
+
+    // Monta os botões em 2 colunas (Início / Fim)
+    acoes.forEach(acao => {
+      const btnInicio = document.createElement("button");
+      btnInicio.innerText = `Início - ${acao}`;
+      btnInicio.onclick = () => registrarInicio(acao);
+      btnInicio.disabled = acaoAtiva !== null;
+
+      const btnFim = document.createElement("button");
+      btnFim.innerText = `Fim - ${acao}`;
+      btnFim.onclick = () => registrarFim(acao);
+      btnFim.disabled = acaoAtiva !== acao;
+
+      container.appendChild(btnInicio);
+      container.appendChild(btnFim);
+    });
+
+    // 📅 Gera apenas a data (sem hora)
+    function dataAtual() {
+      const hoje = new Date();
+      return hoje.toLocaleDateString("pt-BR");
+    }
+
+    // ⏰ Gera o horário atual (hora:minuto:segundo)
+    function horaAtual() {
+      const agora = new Date();
+      return agora.toLocaleTimeString("pt-BR");
+    }
+
+    // 🟢 Registrar Início
+    function registrarInicio(acao) {
+      const registro = {
+        colaborador: usuario,
+        acao,
+        data: dataAtual(),
+        inicio: horaAtual(),
+        fim: ""
+      };
+
+      historico.push(registro);
+      localStorage.setItem("historicoRegistros", JSON.stringify(historico));
+      localStorage.setItem(`acaoAtiva_${usuario}`, acao);
+      alert(`Início de ${acao} registrado!`);
+      window.location.reload();
+    }
+
+    // 🔴 Registrar Fim
+    function registrarFim(acao) {
+      const reg = historico.reverse().find(r => r.colaborador === usuario && r.acao === acao && r.fim === "");
+      if (reg) {
+        reg.fim = horaAtual();
+      }
+      historico.reverse(); // volta à ordem original
+      localStorage.setItem("historicoRegistros", JSON.stringify(historico));
+      localStorage.removeItem(`acaoAtiva_${usuario}`);
+      alert(`Fim de ${acao} registrado!`);
+      window.location.reload();
+    }
+
+    function voltar() {
+      window.location.href = "diario_bordo.html";
+    }
+
+    function verHistorico() {
+      window.location.href = "historico.html";
+    }
+  </script>
+</body>
+</html>
+
